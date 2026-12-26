@@ -2,5 +2,218 @@
    Este archivo se carga después del programa (index.html).
    Aquí van los cambios nuevos sin tener que volver a subir el programa entero. */
 (function(){
-  window.OBRAOS_MEJORAS = "26/12/2026 · versión inicial";
+  window.OBRAOS_MEJORAS = "27/12/2026 · inicio nuevo con menú lateral";
+
+  /* ============ INICIO NUEVO ============ */
+  var FRASES=[
+    "Hoy también construimos algo bonito.",
+    "Lo bien hecho no se nota: se siente.",
+    "Cada detalle cuidado es una obra que habla por nosotras.",
+    "Paso a paso, la obra se levanta.",
+    "Un buen día de obra empieza con una buena lista.",
+    "La calma también es una forma de avanzar.",
+    "Hacemos espacios donde la gente quiere quedarse.",
+    "Lo pequeño, bien resuelto, lo cambia todo.",
+    "Hoy, una cosa menos y un detalle más.",
+    "Construir es escuchar antes de levantar.",
+    "Equipo que se cuida, obra que sale bien.",
+    "La luz, el material y el tiempo: nuestro oficio.",
+    "Orden en la obra, calma en la cabeza.",
+    "Todo lo grande empezó como una idea pequeña.",
+    "Hoy toca hacerlo sencillo y hacerlo bien.",
+    "Cada obra entregada es una casa que empieza.",
+    "Mirar dos veces, cortar una.",
+    "El cliente recuerda cómo se sintió, no solo lo que vio.",
+    "La constancia construye más que la prisa.",
+    "Un espacio bonito empieza con una decisión clara.",
+    "Lo natural también se diseña.",
+    "Que hoy salga algo de lo que estemos orgullosas.",
+    "Menos ruido, más oficio.",
+    "Cuidar el proceso es cuidar el resultado.",
+    "Buena semana para hacer las cosas bien.",
+    "Detrás de cada acabado hay un equipo.",
+    "Hoy avanzamos un poco más.",
+    "La belleza está en lo bien terminado.",
+    "Una obra bien coordinada se nota en el silencio.",
+    "Gracias por cuidar cada detalle."
+  ];
+  var PAL=["#3f7d8c","#6f5a9a","#c98a3c","#4a7a4f","#a0675a","#5b6f8f","#8a867d"];
+  var DIAS=["DOMINGO","LUNES","MARTES","MIÉRCOLES","JUEVES","VIERNES","SÁBADO"];
+  var DCORTO=["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"];
+  var MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  var BV={sem:0};
+
+  function e(s){try{return esc(s);}catch(_){return String(s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}}
+  function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+  function yo(){try{return getUser()||"";}catch(_){return "";}}
+  function admin(){try{return isAdminUser(yo());}catch(_){return false;}}
+  function activas(){try{return (OBRAS||[]).filter(function(o){return (o.status||"")==="En curso";});}catch(_){return [];}}
+  function color(code){var a=activas();for(var i=0;i<a.length;i++)if(a[i].code===code)return PAL[i%PAL.length];return "#b0aca3";}
+  function nombreObra(code){if(!code)return "Oficina";try{return tObraName(code);}catch(_){return code;}}
+  function hecha(t){try{return gtEstado(t)==="Hecho";}catch(_){return (t.data||{}).estado==="Hecho";}}
+  function misTareas(){var me=yo(),ad=admin();
+    return (typeof GTASKS!=="undefined"?GTASKS:[]).filter(function(t){if(hecha(t))return false;if(ad)return true;try{return getAssignees(t).indexOf(me)>=0;}catch(_){return false;}});}
+  var MENUD=["de","del","la","las","el","los","y","e","para","con","en","a"];
+  var PROPIOS={"campoamor":"Campoamor","marqués":"Marqués","marques":"Marqués","salamanca":"Salamanca","emilio":"Emilio","innit":"INNIT","ecoalf":"ECOALF","valencia":"Valencia","gran":"Gran","vía":"Vía","via":"Vía","karol":"Karol","goya":"Goya","mallorca":"Mallorca","viriato":"Viriato","madrid":"Madrid","alexia":"Alexia","osuna":"Osuna","alameda":"Alameda","conforma":"Conforma","design":"Design","cement":"Cement","carpinteria":"carpintería"};
+  function bonito(n){n=String(n||"").trim();if(n!==n.toUpperCase()||!/[A-ZÁÉÍÓÚÑ]/.test(n))return n;
+    var r=n.toLowerCase().split(/(\s+)/).map(function(w){if(/^\s+$/.test(w))return w;var k=w.replace(/[^a-záéíóúñü]/g,"");return PROPIOS[k]?w.replace(k,PROPIOS[k]):w;}).join("");
+    return r.charAt(0).toUpperCase()+r.slice(1);}
+  function iniciales(n){n=String(n||"");if(/^Practicante\s*(\d)/i.test(n))return "P"+RegExp.$1;return n.slice(0,2).toUpperCase();}
+
+  function css(){if(document.getElementById("bvCss"))return;var st=document.createElement("style");st.id="bvCss";st.textContent=
+    "#bv{text-transform:none;max-width:1080px;margin:0 auto;padding:34px 28px 10px;color:#1c1b19}"
+   +"#bv *{text-transform:none}"
+   +".bv-ed{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding-bottom:24px;border-bottom:1px solid #1c1b19}"
+   +".bv-g{font-family:Georgia,'Times New Roman',serif;font-size:50px;line-height:1.05;font-weight:400;letter-spacing:-.01em}"
+   +".bv-g em{font-style:italic}"
+   +".bv-q{font-family:Georgia,serif;font-style:italic;font-size:18px;color:#55524c;margin-top:14px}"
+   +".bv-r{text-align:right;font-size:11.5px;letter-spacing:.16em;color:#8a867d;line-height:1.9;white-space:nowrap}"
+   +".bv-r b{display:block;font-size:28px;letter-spacing:0;color:#1c1b19;font-family:Georgia,serif;font-weight:400}"
+   +".bv-h{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;letter-spacing:.14em;font-weight:600;color:#8a867d;margin:34px 0 12px}"
+   +".bv-h button{background:none;border:0;font:inherit;color:#8a867d;cursor:pointer;font-size:15px;padding:0 6px;letter-spacing:0}"
+   +".bv-wk{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #dcd8cf;border-bottom:1px solid #dcd8cf}"
+   +".bv-d{padding:14px 6px;text-align:center;border-right:1px solid #ebe8e1;cursor:pointer;background:none;border-top:0;border-bottom:0;border-left:0;font:inherit;color:inherit}"
+   +".bv-d:last-child{border-right:0}.bv-d:hover{background:#f6f4ef}"
+   +".bv-d .n{font-size:11px;letter-spacing:.12em;color:#8a867d}"
+   +".bv-d .num{font-size:21px;font-weight:500;margin:4px auto 8px;width:38px;height:38px;line-height:38px;border-radius:50%}"
+   +".bv-d.hoy .num{background:#1c1b19;color:#fff}"
+   +".bv-d .dots{height:6px;display:flex;justify-content:center;gap:4px}.bv-d .dots i{width:6px;height:6px;border-radius:50%;display:inline-block}"
+   +".bv-d .c{font-size:11.5px;color:#8a867d;margin-top:6px;min-height:14px}"
+   +".bv-ob{display:grid;grid-template-columns:repeat(3,1fr);column-gap:28px}"
+   +"@media(max-width:820px){.bv-ob{grid-template-columns:1fr 1fr}.bv-g{font-size:40px}}"
+   +".bv-o{display:flex;align-items:center;gap:12px;padding:15px 2px;border-bottom:1px solid #e3e0d8;font-size:15px;cursor:pointer;background:none;border-top:0;border-left:0;border-right:0;font-family:inherit;color:inherit;text-align:left}"
+   +".bv-o:hover{background:#f6f4ef}.bv-o i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}.bv-o span{margin-left:auto;color:#b0aca3}"
+   +".bv-mas{margin:18px 0 8px;background:none;border:0;font:inherit;font-size:13px;color:#55524c;text-decoration:underline;cursor:pointer;padding:0}"
+   +"#bvOv{position:fixed;inset:0;background:rgba(28,27,25,.32);z-index:9998;display:none}"
+   +"#bvSh{position:fixed;right:24px;top:24px;bottom:24px;width:min(470px,calc(100vw - 48px));background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:22px 24px;display:none;flex-direction:column;z-index:9999;text-transform:none;color:#1c1b19;font-family:inherit}"
+   +"#bvSh .x{position:absolute;right:16px;top:12px;background:none;border:0;font-size:20px;color:#8a867d;cursor:pointer}"
+   +"#bvSh .dn{font-size:11.5px;letter-spacing:.12em;color:#8a867d}#bvSh .dt{font-size:24px;font-weight:600;margin-top:2px}#bvSh .ds{font-size:13px;color:#7a766e;margin-top:2px}"
+   +"#bvSh .lst{overflow:auto;flex:1;margin-top:6px}"
+   +"#bvSh .og{margin-top:18px;font-size:11.5px;letter-spacing:.1em;color:#55524c;font-weight:700;display:flex;align-items:center;gap:7px}#bvSh .og i{width:8px;height:8px;border-radius:50%;display:inline-block}"
+   +"#bvSh .tk{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-bottom:1px solid #f0ede7;font-size:14px}"
+   +"#bvSh .tk input{width:18px;height:18px;margin-top:1px;accent-color:#1c1b19;flex:none}"
+   +"#bvSh .tk .w{margin-left:auto;font-size:11px;font-weight:700;color:#7a766e;background:#f3f0ea;border-radius:6px;padding:2px 6px;flex:none}"
+   +"#bvSh .tk.done span.t{text-decoration:line-through;color:#a4a097}"
+   +"#bvSh .vac{color:#8a867d;font-size:14px;margin-top:22px}"
+   +"#bvSh .bts{display:flex;gap:10px;padding-top:16px}#bvSh .bts button{flex:1;border:1px solid #d9d5cc;border-radius:10px;padding:11px;font:inherit;font-size:14px;font-weight:600;background:#fff;cursor:pointer;color:#1c1b19}#bvSh .bts button.k{background:#1c1b19;color:#fff;border-color:#1c1b19}"
+   +"#home.bv-on>.hero{display:none}"
+   +"#home.bv-on{padding-left:64px}"
+   +"#home.bv-on .obras .obras-head{display:none}"
+   +"body.bv-home #menuHam,body.bv-home .home-logout,body.bv-home #btnPerms{display:none!important}"
+   +"#bvSide{position:fixed;left:0;top:0;bottom:0;width:64px;background:#1c1b19;display:flex;flex-direction:column;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom));gap:4px;z-index:50;text-transform:none}"
+   +"#bvSide .lg{color:#fff;font-weight:800;font-size:12.5px;letter-spacing:.12em;margin:0 0 16px}"
+   +"#bvSide button{width:42px;height:42px;border:0;border-radius:10px;background:none;color:#bdb9b0;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}"
+   +"#bvSide button:hover{background:#2a2826;color:#fff}#bvSide button.on{background:#33312d;color:#fff}"
+   +"#bvSide button svg{width:20px;height:20px}"
+   +"#bvSide button span{position:absolute;left:52px;top:50%;transform:translateY(-50%);background:#1c1b19;color:#fff;font-size:12.5px;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}"
+   +"#bvSide button:hover span{opacity:1}"
+   +"#bvSide .sp{flex:1}"
+   +".bv-lk{display:flex;gap:22px;align-items:center}"
+   +"#home.bv-on .obras.bv-cerrado #obrasBody{display:none}"
+   +"#home.bv-on .obras .obras-head h2{display:none}";
+   document.head.appendChild(st);}
+
+  function lunes(off){var d=new Date();d.setHours(0,0,0,0);var w=(d.getDay()+6)%7;d.setDate(d.getDate()-w+7*(off||0));return d;}
+  function semanaHtml(){var L=lunes(BV.sem),hoy=iso(new Date()),T=misTareas(),h="";
+    for(var i=0;i<7;i++){var d=new Date(L);d.setDate(L.getDate()+i);var k=iso(d);
+      var ts=T.filter(function(t){return ((t.data||{}).fecha||"")===k;});
+      var cods=[];ts.forEach(function(t){var c=(t.data||{}).obraCode||"";if(cods.indexOf(c)<0)cods.push(c);});
+      h+='<button class="bv-d'+(k===hoy?' hoy':'')+'" onclick="bvDia(\''+k+'\')"><div class="n">'+DCORTO[d.getDay()]+'</div><div class="num">'+d.getDate()+'</div><div class="dots">'+cods.slice(0,4).map(function(c){return '<i style="background:'+color(c)+'"></i>';}).join("")+'</div><div class="c">'+(ts.length?ts.length+(ts.length>1?" cosas":" cosa"):"")+'</div></button>';}
+    return h;}
+  function obrasHtml(){var a=activas();if(!a.length)return '<div style="color:#8a867d;font-size:14px;padding:12px 0">No hay obras en curso ahora mismo.</div>';
+    return a.map(function(o,i){return '<button class="bv-o" onclick="bvObra(\''+e(o.code)+'\')"><i style="background:'+PAL[i%PAL.length]+'"></i>'+e(bonito(o.name))+'<span>›</span></button>';}).join("");}
+  function render(){var home=document.getElementById("home");if(!home)return;css();
+    var ofic=false;try{ofic=esOficina();}catch(_){}
+    home.classList.add("bv-on");lado();vigila();
+    var sec=home.querySelector("section.obras");
+    if(sec&&!ofic&&!sec.dataset.bvInit){sec.classList.add("bv-cerrado");sec.dataset.bvInit="1";}
+    var bv=document.getElementById("bv");
+    if(!bv){bv=document.createElement("div");bv.id="bv";if(sec)home.insertBefore(bv,sec);else home.appendChild(bv);}
+    var d=new Date(),hr=d.getHours();var sal=hr<14?"Buenos días":(hr<21?"Buenas tardes":"Buenas noches");
+    var doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);var fr=FRASES[doy%FRASES.length];
+    var nom=yo().split(" ")[0]||"";var n=activas().length;
+    var L=lunes(BV.sem),Lf=new Date(L);Lf.setDate(L.getDate()+6);
+    var titSem=BV.sem===0?"ESTA SEMANA":(L.getDate()+" "+MESES[L.getMonth()]+" – "+Lf.getDate()+" "+MESES[Lf.getMonth()]).toUpperCase();
+    bv.innerHTML='<div class="bv-ed"><div><div class="bv-g">'+sal+',<br><em>'+e(nom)+'.</em></div><div class="bv-q">'+e(fr)+'</div></div>'
+      +'<div class="bv-r">'+DIAS[d.getDay()]+'<b>'+d.getDate()+' '+MESES[d.getMonth()]+'</b>'+n+' OBRA'+(n===1?'':'S')+' EN CURSO</div></div>'
+      +'<div class="bv-h"><span>'+titSem+'</span><span><button onclick="bvSem(-1)" title="Semana anterior">‹</button><button onclick="bvSem(1)" title="Semana siguiente">›</button></span></div>'
+      +'<div class="bv-wk">'+semanaHtml()+'</div>'
+      +'<div class="bv-h"><span>OBRAS EN CURSO</span></div><div class="bv-ob">'+obrasHtml()+'</div>'
+      +(sec&&!ofic?'<div class="bv-lk"><button class="bv-mas" onclick="bvTodas()">'+(sec.classList.contains("bv-cerrado")?"Ver todas las obras":"Ocultar todas las obras")+'</button>'+(document.getElementById("btnNewObra")&&document.getElementById("btnNewObra").style.display!=="none"?'<button class="bv-mas" onclick="bvNueva()">+ Nueva obra</button>':'')+'</div>':'');
+  }
+  window.bvSem=function(k){BV.sem+=k;render();};
+  window.bvTodas=function(){var s=document.querySelector("#home section.obras");if(s)s.classList.toggle("bv-cerrado");render();};
+  window.bvObra=function(code){var o=(OBRAS||[]).filter(function(x){return x.code===code;})[0];if(o)try{openObra(o);}catch(_){}};
+
+
+  var IC={
+    inicio:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    obras:'<path d="M4 21V8l8-5 8 5v13M9 21v-7h6v7"/>',
+    tareas:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>',
+    agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    clientes:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    prov:'<path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+    dinero:'<path d="M17 6a6 6 0 1 0 0 12M5 10h9M5 14h9"/>',
+    docs:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+    equipo:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.5-3.5 3-5 6-5s5.5 1.5 6 5M15 15c3 0 5 1.5 5.5 4"/>',
+    pap:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+    salir:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
+  function btn(k,t,fn){return '<button title="'+t+'" onclick="'+fn+'"'+(k==="inicio"?' class="on"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg><span>'+t+'</span></button>';}
+  function lado(){var home=document.getElementById("home");if(!home||document.getElementById("bvSide"))return;var d=document.createElement("nav");d.id="bvSide";
+    d.innerHTML='<div class="lg">S·K</div>'+btn("inicio","Inicio","bvNav('inicio')")+btn("obras","Obras","bvNav('obras')")+btn("tareas","Tareas","bvNav('tareas')")+btn("agenda","Agenda","bvNav('agenda')")
+      +btn("clientes","Clientes","bvNav('clientes')")+btn("prov","Proveedores","bvNav('prov')")+btn("dinero","Dinero","bvNav('dinero')")+btn("docs","Documentos","bvNav('docs')")+btn("equipo","Equipo","bvNav('equipo')")
+      +'<div class="sp"></div>'+btn("pap","Papelera","bvNav('pap')")+btn("ajustes","Más opciones","bvNav('ajustes')")+btn("salir","Salir","bvNav('salir')");
+    home.appendChild(d);}
+  function clic(id){var b=document.getElementById(id);if(b){b.click();return true;}return false;}
+  window.bvNav=function(k){try{
+    if(k==="inicio"){enterHome();return;}
+    if(k==="obras"){var s=document.querySelector("#home section.obras");if(s){s.classList.remove("bv-cerrado");render();s.scrollIntoView({behavior:"smooth"});}return;}
+    if(k==="tareas"){if(!clic("btnTareas"))openTareas();return;}
+    if(k==="agenda"){if(!clic("btnTareas"))openTareas();setTimeout(function(){try{tSetView("calendario");}catch(_){}} ,60);return;}
+    if(k==="clientes"){openClientes();return;}
+    if(k==="prov"){clic("btnDir");return;}
+    if(k==="dinero"){if(admin())openControlEco();else openCobros();return;}
+    if(k==="docs"){if(!clic("btnDocs"))openDocumentos();return;}
+    if(k==="equipo"){openCarga();return;}
+    if(k==="pap"){openPapelera();return;}
+    if(k==="ajustes"){menuOpen();return;}
+    if(k==="salir"){clic("btnLogoutHome");return;}
+  }catch(err){try{alert("Esta sección todavía no está disponible.");}catch(_){}}};
+  window.bvNueva=function(){var s=document.querySelector("#home section.obras");if(s){s.classList.remove("bv-cerrado");}clic("btnNewObra");render();var f=document.getElementById("newObraForm");if(f)f.scrollIntoView({behavior:"smooth"});};
+  function vigila(){var h=document.getElementById("home");if(!h||h.dataset.bvObs)return;h.dataset.bvObs="1";
+    var sync=function(){document.body.classList.toggle("bv-home",h.style.display!=="none"&&h.classList.contains("bv-on"));};
+    try{new MutationObserver(sync).observe(h,{attributes:true,attributeFilter:["style","class"]});}catch(_){}sync();}
+
+  /* ventana del día */
+  function sheet(){var ov=document.getElementById("bvOv");if(!ov){ov=document.createElement("div");ov.id="bvOv";ov.onclick=cerrar;document.body.appendChild(ov);
+    var sh=document.createElement("div");sh.id="bvSh";document.body.appendChild(sh);}return document.getElementById("bvSh");}
+  function cerrar(){var a=document.getElementById("bvOv"),b=document.getElementById("bvSh");if(a)a.style.display="none";if(b)b.style.display="none";BV.dia=null;render();}
+  function pintaDia(k){var sh=sheet();var p=k.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);
+    var todas=(typeof GTASKS!=="undefined"?GTASKS:[]).filter(function(t){return ((t.data||{}).fecha||"")===k;});
+    var me=yo(),ad=admin();if(!ad)todas=todas.filter(function(t){try{return getAssignees(t).indexOf(me)>=0;}catch(_){return false;}});
+    var hechas=todas.filter(hecha).length;
+    var grupos={},orden=[];todas.forEach(function(t){var c=(t.data||{}).obraCode||"";if(!grupos[c]){grupos[c]=[];orden.push(c);}grupos[c].push(t);});
+    var h='<button class="x" onclick="bvCerrar()">✕</button><div class="dn">'+DIAS[d.getDay()]+'</div><div class="dt">'+d.getDate()+' de '+MESES[d.getMonth()]+'</div>'
+      +'<div class="ds">'+(todas.length?todas.length+' tarea'+(todas.length>1?'s':'')+' · '+hechas+' hecha'+(hechas===1?'':'s'):'Sin tareas')+'</div><div class="lst">';
+    if(!todas.length)h+='<div class="vac">Día libre. Nada apuntado para este día.</div>';
+    orden.forEach(function(c){h+='<div class="og"><i style="background:'+color(c)+'"></i>'+e(bonito(nombreObra(c))).toUpperCase()+' · '+grupos[c].length+'</div>';
+      grupos[c].forEach(function(t){var a=[];try{a=getAssignees(t);}catch(_){}var dn=hecha(t);
+        h+='<label class="tk'+(dn?' done':'')+'"><input type="checkbox"'+(dn?' checked':'')+' onchange="bvTick(\''+t.id+'\',this.checked)"><span class="t">'+e(gtTitle(t))+'</span>'+(a[0]?'<span class="w">'+e(iniciales(a[0]))+'</span>':'')+'</label>';});});
+    h+='</div><div class="bts"><button onclick="bvIr(\'calendario\')">Ver en el calendario</button><button class="k" onclick="bvIr(\'hoja\')">Ver en Tareas</button></div>';
+    sh.innerHTML=h;document.getElementById("bvOv").style.display="block";sh.style.display="flex";}
+  window.bvDia=async function(k){BV.dia=k;try{if(typeof GTASKS==="undefined"||!GTASKS.length)await loadGTasks();}catch(_){}pintaDia(k);};
+  window.bvCerrar=cerrar;
+  window.bvTick=async function(id,ok){var t=(GTASKS||[]).filter(function(x){return String(x.id)===String(id);})[0];if(!t)return;
+    try{await updateGTask(t.id,{estado:ok?"Hecho":"Pendiente"});}catch(_){}if(BV.dia)pintaDia(BV.dia);};
+  window.bvIr=function(v){var a=document.getElementById("bvOv"),b=document.getElementById("bvSh");if(a)a.style.display="none";if(b)b.style.display="none";
+    try{openTareas();}catch(_){}try{if(v==="calendario"&&typeof tSetView==="function")tSetView("calendario");}catch(_){}};
+
+  /* engancharse al inicio del programa */
+  async function arranca(){try{if(typeof GTASKS==="undefined"||!GTASKS.length)await loadGTasks();}catch(_){}render();}
+  try{var orig=window.renderHome||renderHome;
+    window.renderHome=function(){var r=orig.apply(this,arguments);try{arranca();}catch(_){}return r;};
+    try{renderHome=window.renderHome;}catch(_){}
+  }catch(_){}
+  try{var h=document.getElementById("home");if(h&&h.style.display!=="none")arranca();}catch(_){}
 })();
