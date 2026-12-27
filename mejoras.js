@@ -2,7 +2,7 @@
    Este archivo se carga después del programa (index.html).
    Aquí van los cambios nuevos sin tener que volver a subir el programa entero. */
 (function(){
-  window.OBRAOS_MEJORAS = "27/12/2026 · inicio nuevo con menú lateral";
+  window.OBRAOS_MEJORAS = "27/12/2026 · inicio nuevo con menú lateral · calendario limpio";
 
   /* ============ INICIO NUEVO ============ */
   var FRASES=[
@@ -208,6 +208,9 @@
     try{await updateGTask(t.id,{estado:ok?"Hecho":"Pendiente"});}catch(_){}if(BV.dia)pintaDia(BV.dia);};
   window.bvIr=function(v){var a=document.getElementById("bvOv"),b=document.getElementById("bvSh");if(a)a.style.display="none";if(b)b.style.display="none";
     try{openTareas();}catch(_){}try{if(v==="calendario"&&typeof tSetView==="function")tSetView("calendario");}catch(_){}};
+
+  /* calendario limpio: sin la lista «SIN DÍA» debajo (esas tareas están en la Hoja, en «Sin fecha») */
+  try{var cs=document.createElement("style");cs.id="bvCal";cs.textContent=".cal-sin{display:none!important}";document.head.appendChild(cs);}catch(_){}
 
   /* engancharse al inicio del programa */
   async function arranca(){try{if(typeof GTASKS==="undefined"||!GTASKS.length)await loadGTasks();}catch(_){}render();}
