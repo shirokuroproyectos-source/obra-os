@@ -308,4 +308,94 @@
   }
   carga();setInterval(carga,5000);
 })();
-window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio · señal del contrato";
+
+/* ===== Contratos · apartados extra con casillas =====
+   Cada obra puede llevar cláusulas propias sin escribirlas: se marcan y se
+   añaden al final como «ADICIONAL PRIMERA, SEGUNDA…». Se quitan desmarcando. */
+(function(){
+  if(window.__bvCtx)return;window.__bvCtx=1;
+  var ORD=["PRIMERA","SEGUNDA","TERCERA","CUARTA","QUINTA","SEXTA","SÉPTIMA","OCTAVA","NOVENA","DÉCIMA","UNDÉCIMA","DUODÉCIMA","DECIMOTERCERA","DECIMOCUARTA","DECIMOQUINTA"];
+  var LIB=[
+   {id:"anexos",t:"CAMBIOS SOLO CON ANEXO FIRMADO",r:"Cualquier cambio sobre el presupuesto, tanto si añade como si quita trabajos, se recogerá en un anexo con su importe y lo firmarán ambas partes antes de ejecutarlo. El importe final de la obra será el del presupuesto más los anexos firmados.",
+    b:"Cualquier cambio sobre el presupuesto aceptado, tanto si supone trabajos adicionales como la supresión o sustitución de partidas, se recogerá en un anexo escrito con su descripción e importe, que firmarán ambas partes antes de su ejecución. El importe final de la obra será el resultante del presupuesto aceptado más los anexos firmados. No se ejecutará ningún cambio sin anexo firmado."},
+   {id:"comunidad",t:"COMUNIDAD DE VECINOS Y HORARIOS",r:"Normas de la comunidad, horarios de ruido y uso de zonas comunes.",
+    b:"Los trabajos se realizarán respetando las normas de la comunidad de propietarios y los horarios permitidos para trabajos ruidosos. EL CLIENTE informará a EL CONTRATISTA de dichas normas antes del inicio de la obra y gestionará, en su caso, el permiso de la comunidad para el uso de zonas comunes, ascensor o acopio de material. Las limitaciones horarias impuestas por la comunidad podrán ampliar el plazo de ejecución."},
+   {id:"licencias",t:"LICENCIAS Y PERMISOS",r:"Quién tramita y paga licencias, tasas y ocupación de vía pública.",
+    b:"Salvo que el presupuesto indique lo contrario, la obtención de licencias, declaraciones responsables, tasas e impuestos municipales y permisos de ocupación de vía pública corresponde a EL CLIENTE. EL CONTRATISTA no iniciará los trabajos que requieran dichos permisos hasta que EL CLIENTE acredite su obtención, y los retrasos derivados ampliarán el plazo de ejecución."},
+   {id:"suministros",t:"MATERIALES CON PLAZOS DE SUMINISTRO",r:"Materiales a medida o de importación con plazos largos.",
+    b:"Determinados materiales y elementos fabricados a medida tienen plazos de suministro que dependen del fabricante. Los retrasos en dichos suministros no imputables a EL CONTRATISTA ampliarán el plazo de ejecución en el tiempo correspondiente, lo que se comunicará por escrito a EL CLIENTE. Una vez realizado el pedido de un material a medida, su anulación por parte de EL CLIENTE conllevará el abono del coste ya comprometido."},
+   {id:"materialescli",t:"MATERIALES APORTADOS POR EL CLIENTE",r:"Si el cliente compra algún material o mueble.",
+    b:"Los materiales, aparatos o elementos aportados directamente por EL CLIENTE deberán estar en obra en la fecha indicada por EL CONTRATISTA. EL CONTRATISTA solo responde de su correcta colocación, no de su calidad, defectos de fábrica ni garantía, y los retrasos en su entrega ampliarán el plazo de ejecución."},
+   {id:"decisiones",t:"PLAZO PARA DECISIONES DEL CLIENTE",r:"Elecciones de acabados, colores y modelos a tiempo.",
+    b:"EL CLIENTE comunicará por escrito sus elecciones de acabados, colores, modelos y demás decisiones pendientes en un plazo máximo de 5 días naturales desde que EL CONTRATISTA se lo solicite. El retraso en dichas decisiones ampliará el plazo de ejecución en el tiempo equivalente."},
+   {id:"arquitecto",t:"DIRECCIÓN FACULTATIVA DEL CLIENTE",r:"Cuando la obra la dirige un arquitecto o estudio del cliente.",
+    b:"Cuando EL CLIENTE cuente con un arquitecto, estudio o dirección facultativa propios, las instrucciones técnicas, planos y mediciones facilitados por estos serán responsabilidad de quien los emite. Los cambios que indiquen sobre el presupuesto aceptado se tramitarán mediante anexo firmado por EL CLIENTE."},
+   {id:"fases",t:"OBRA POR FASES",r:"La obra se hace en varias fases con plazos y pagos propios.",
+    b:"La obra se ejecutará por fases, según el cronograma anexo. Cada fase tendrá su propio plazo y se certificará de forma independiente. El inicio de cada fase queda condicionado a la finalización y pago de la anterior, salvo acuerdo escrito entre LAS PARTES."},
+   {id:"ocupada",t:"VIVIENDA O LOCAL OCUPADO DURANTE LA OBRA",r:"El cliente sigue viviendo o trabajando allí.",
+    b:"EL CLIENTE seguirá ocupando el inmueble durante la obra. EL CLIENTE retirará o protegerá sus enseres y objetos de valor de las zonas de trabajo, y facilitará el acceso en el horario acordado. EL CONTRATISTA protegerá las zonas en las que trabaje, sin responder de los objetos no retirados."},
+   {id:"llaves",t:"ACCESO Y LLAVES",r:"Entrega y custodia de llaves durante la obra.",
+    b:"EL CLIENTE entregará a EL CONTRATISTA las llaves o medios de acceso necesarios para la obra, que se devolverán a la entrega. EL CONTRATISTA será responsable de su custodia durante la ejecución de los trabajos."},
+   {id:"garantia2",t:"GARANTÍA AMPLIADA",r:"Dos años de garantía en lugar de uno.",
+    b:"Para esta obra, el plazo de garantía por defectos de ejecución se amplía a dos (2) años desde la entrega, en las mismas condiciones indicadas en la cláusula de garantías."},
+   {id:"recepcion",t:"ENTREGA Y REVISIÓN FINAL",r:"Visita de entrega, acta y plazo para indicar repasos.",
+    b:"A la finalización de la obra, LAS PARTES realizarán una visita conjunta y firmarán el acta de entrega, en la que se anotarán los repasos pendientes, si los hubiera. EL CONTRATISTA realizará dichos repasos en un plazo máximo de 15 días. Los repasos menores no impedirán la entrega ni el pago final."},
+   {id:"imagenes",t:"FOTOGRAFÍAS DE LA OBRA",r:"Permiso para usar fotos de la obra terminada (sin datos personales).",
+    b:"EL CLIENTE autoriza a EL CONTRATISTA a tomar fotografías del proceso y del resultado final de la obra y a utilizarlas en su web y redes sociales, sin mostrar datos personales, la dirección exacta ni objetos personales del CLIENTE. EL CLIENTE podrá retirar esta autorización por escrito en cualquier momento."}
+  ];
+  var PRE={
+   "Vivienda":["anexos","comunidad","decisiones","llaves","recepcion"],
+   "Vivienda ocupada":["anexos","comunidad","decisiones","ocupada","recepcion"],
+   "Local comercial":["anexos","licencias","comunidad","decisiones","recepcion"],
+   "Carpintería a medida":["anexos","suministros","decisiones","recepcion"],
+   "Terraza / exterior":["anexos","comunidad","suministros","recepcion"]
+  };
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function marcados(){var d=(typeof CT!=="undefined"&&CT.d)||{};return ((d.clausulas||[]).filter(function(c){return c&&c.ext;}).map(function(c){return c.ext;}));}
+  function renumera(){var n=0;(CT.d.clausulas||[]).forEach(function(c){if(c&&c.ext){var L=LIB.filter(function(x){return x.id===c.ext;})[0];c.t="ADICIONAL "+(ORD[n]||String(n+1))+". "+(L?L.t:c.t.replace(/^ADICIONAL [^.]*\.\s*/,""));n++;}});}
+  function guarda(){renumera();try{ctSave(false);}catch(_){}try{ctRender();}catch(_){}}
+  window.bvCtxTog=function(id){if(!CT||!CT.d)return;CT.d.clausulas=CT.d.clausulas||[];
+    var i=-1;CT.d.clausulas.forEach(function(c,k){if(c&&c.ext===id)i=k;});
+    if(i>=0)CT.d.clausulas.splice(i,1);
+    else{var L=LIB.filter(function(x){return x.id===id;})[0];if(!L)return;CT.d.clausulas.push({t:L.t,b:L.b,ext:id});}
+    guarda();};
+  window.bvCtxPre=function(k){if(!CT||!CT.d)return;var ids=PRE[k]||[];CT.d.clausulas=CT.d.clausulas||[];
+    var ya=marcados();ids.forEach(function(id){if(ya.indexOf(id)<0){var L=LIB.filter(function(x){return x.id===id;})[0];if(L)CT.d.clausulas.push({t:L.t,b:L.b,ext:id});}});
+    guarda();};
+  try{var cs=document.createElement("style");cs.textContent=
+    ".bvx{border:1px solid #E4E1DA;border-radius:14px;background:#fff;padding:16px 18px;margin:4px 0 18px}"
+   +".bvx-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}"
+   +".bvx-h b{font-size:13px;letter-spacing:.02em}.bvx-h span{font-size:11.5px;color:#9a958c}"
+   +".bvx-p{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}"
+   +".bvx-p button{border:1px solid #E4E1DA;background:#FAFAF8;border-radius:18px;padding:6px 12px;font:inherit;font-size:12px;color:#5F5C56;cursor:pointer}"
+   +".bvx-p button:hover{border-color:#141312;color:#141312}"
+   +".bvx-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}"
+   +"@media(max-width:760px){.bvx-g{grid-template-columns:1fr}}"
+   +".bvx-i{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:9px;cursor:pointer}"
+   +".bvx-i:hover{background:#F6F4EF}.bvx-i input{width:17px;height:17px;margin-top:2px;accent-color:#141312;flex:none}"
+   +".bvx-i b{display:block;font-size:12.5px;font-weight:600;color:#141312}.bvx-i small{display:block;font-size:11.5px;color:#8a867d;margin-top:2px;line-height:1.35}";
+    document.head.appendChild(cs);}catch(_){}
+  function panel(){
+    var d=CT.d;if(!d||d.tipo==="constructor"||d.tipo==="proveedor")return "";
+    var m=marcados();
+    return '<div class="bvx" id="bvx"><div class="bvx-h"><b>Apartados extra de esta obra</b><span>'+(m.length?(m.length+' marcado'+(m.length>1?'s':'')):'Marca los que necesite')+'</span></div>'
+     +'<div class="bvx-p"><span style="font-size:11.5px;color:#9a958c;align-self:center">Según el tipo de obra:</span>'
+     +Object.keys(PRE).map(function(k){return '<button type="button" onclick="bvCtxPre(&#39;'+esc(k)+'&#39;)">'+esc(k)+'</button>';}).join("")+'</div>'
+     +'<div class="bvx-g">'+LIB.map(function(L){var on=m.indexOf(L.id)>=0;
+        return '<label class="bvx-i"><input type="checkbox"'+(on?' checked':'')+' onchange="bvCtxTog(&#39;'+L.id+'&#39;)"><span><b>'+esc(L.t.charAt(0)+L.t.slice(1).toLowerCase())+'</b><small>'+esc(L.r)+'</small></span></label>';}).join("")
+     +'</div></div>';
+  }
+  window.bvCtxPanel=panel;
+  function engancha(){
+    var orig=window.ctRender;if(typeof orig!=="function"||orig.__bvx)return false;
+    var nuevo=function(){var r=orig.apply(this,arguments);
+      try{var root=document.getElementById("ctBody");if(root&&CT&&CT.d){var bar=root.querySelector(".ct-bar");var x=panel();
+        if(x){var old=document.getElementById("bvx");if(old)old.remove();
+          if(bar)bar.insertAdjacentHTML("afterend",x);else root.insertAdjacentHTML("afterbegin",x);}}}catch(_){}
+      return r;};
+    nuevo.__bvx=1;window.ctRender=nuevo;try{ctRender=nuevo;}catch(_){}
+    return true;
+  }
+  if(!engancha()){var n=0,iv=setInterval(function(){if(engancha()||++n>40)clearInterval(iv);},250);}
+})();
+window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio · señal del contrato · apartados de contrato";
