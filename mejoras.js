@@ -398,4 +398,165 @@
   }
   if(!engancha()){var n=0,iv=setInterval(function(){if(engancha()||++n>40)clearInterval(iv);},250);}
 })();
-window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio · señal del contrato · apartados de contrato";
+/* ===== Contratos y anexos · una sola copia en Drive =====
+   El contrato se firma una vez: con «Contrato listo para firmar» se cierra,
+   se deja una copia en PDF en Drive (GESTIÓN › CLIENTE › CONTRATO) y ya no se
+   edita: los cambios van en anexos. Cada anexo aceptado deja también una sola
+   copia en GESTIÓN › CLIENTE › ANEXOS. El paso a PDF y la subida los hace
+   Claude desde la cola «_drivecola» (tres veces al día). */
+(function(){
+  if(window.__bvDrv)return;window.__bvDrv=1;
+  var COLA="_drivecola",CACHE={},CONF=false;
+  function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function fd(iso){try{var d=new Date(iso);return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear();}catch(_){return "";}}
+  function hash(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return (h>>>0).toString(36)+"-"+s.length;}
+  function adm(){try{return isAdminUser(getUser());}catch(_){return false;}}
+  function cerrado(d){d=d||{};return !!((d.cerrado||d.linkFirmado)&&!d.reabierto);}
+  window.bvCtCerrado=function(){try{return cerrado(CT.d);}catch(_){return false;}};
+
+  async function fila(id){
+    if(CACHE[id]&&Date.now()-CACHE[id].t<45000)return CACHE[id].r;
+    var r=null;try{var q=await sb.from("items").select("id,data").eq("obra",COLA).eq("area",id).limit(1);r=(q.data&&q.data[0])||null;}catch(_){}
+    CACHE[id]={t:Date.now(),r:r};return r;
+  }
+  async function encola(id,info,html){
+    var r=await fila(id),old=(r&&r.data)||{},d={};
+    for(var k in old)if(k!=="html")d[k]=old[k];
+    for(var k2 in info)d[k2]=info[k2];
+    d.html=html;d.hash=hash(html);d.estado="pendiente";d.solicitado=new Date().toISOString();d.error=null;
+    try{d.por=getUser()||"";}catch(_){}
+    if(r)await sb.from("items").update({data:d}).eq("id",r.id);
+    else await sb.from("items").insert({obra:COLA,kind:"pdf",area:id,data:d});
+    CACHE[id]=null;
+  }
+
+  /* ---------- CONTRATO ---------- */
+  function capturaCt(){
+    var html=null,orig=window.ctVista,fake=function(h){html=h;};
+    try{window.ctVista=fake;try{ctVista=fake;}catch(_){}ctPrint();}catch(_){html=null;}
+    finally{window.ctVista=orig;try{ctVista=orig;}catch(_){}}
+    return html;
+  }
+  function infoCt(){
+    var d=CT.d||{},tipo=d.tipo||"cliente";
+    var nombre=(tipo==="constructor"||tipo==="proveedor")?(d.constructor||""):(d.cliente||"");
+    return {doc:"contrato",ctId:d.__id,obraCode:CT.obra||d.obraCode||"",obrasMas:d.obrasMas||[],tipo:tipo,nombre:String(nombre).trim(),titulo:String(d.tituloObra||"").trim()};
+  }
+  var guardaOrig=null;
+  async function guardaYa(){if(guardaOrig)return guardaOrig("forzar_no");}
+  window.bvCtCerrarPide=function(){CONF=true;pinta();};
+  window.bvCtCerrarNo=function(){CONF=false;pinta();};
+  window.bvCtCerrar=async function(){
+    CONF=false;
+    try{
+      if(typeof ctFaltan==="function"&&ctFaltan().length){alertaBox("Faltan datos del contrato. Complétalos antes de cerrarlo.");return;}
+      if(!CT.d.__id)await guardaYa();
+      if(!CT.d.__id){alertaBox("No se ha podido guardar el contrato. Inténtalo otra vez.");return;}
+      var html=capturaCt();if(!html){alertaBox("No se ha podido preparar el documento.");return;}
+      CT.d.cerrado=new Date().toISOString();CT.d.reabierto=false;
+      await guardaYa();
+      await encola(CT.d.__id,infoCt(),html);
+      try{ctRender();}catch(_){pinta();}
+    }catch(_){alertaBox("No se ha podido cerrar el contrato. Inténtalo otra vez.");}
+  };
+  window.bvCtReabrir=async function(){
+    if(!adm())return;
+    CT.d.reabierto=true;CT.d.cerrado=null;await guardaYa();try{ctRender();}catch(_){}
+  };
+  window.bvCtAnexo=async function(){
+    var code=CT.obra||(CT.d&&CT.d.obraCode)||"";
+    try{await openAnexos();}catch(_){return;}
+    try{if(typeof blankAnexo==="function"&&typeof renderAnexoEditor==="function"){
+      ANEXO=blankAnexo();if(code)ANEXO.obra=code;ANEXO.cliente=(CT.d&&CT.d.cliente)||ANEXO.cliente;renderAnexoEditor();}}catch(_){}
+  };
+  function alertaBox(t){var b=document.getElementById("bvDrv");if(b){var x=b.querySelector(".msg");if(x)x.textContent=t;}}
+
+  try{var cs=document.createElement("style");cs.textContent=
+    ".bvdrv{border:1px solid #E4E1DA;border-radius:12px;background:#fff;padding:12px 16px;margin:4px 0 14px;font-size:12.5px;color:#5F5C56}"
+   +".bvdrv .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}"
+   +".bvdrv i{width:8px;height:8px;border-radius:50%;background:#C9A227;flex:none}.bvdrv.ok i{background:#2F7A4F}.bvdrv.cl i{background:#141312}"
+   +".bvdrv b{color:#141312;font-weight:600}.bvdrv .sp{flex:1}.bvdrv .sub{margin:6px 0 0 20px;font-size:11.5px;color:#8a867d}"
+   +".bvdrv .msg{margin:6px 0 0 20px;font-size:11.5px;color:#A8412F}"
+   +".bvdrv a,.bvdrv .lk{color:#141312;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}"
+   +".bvdrv .bt{border:1px solid #141312;background:#141312;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}"
+   +".bvdrv .bt.sec{background:#fff;color:#141312;border-color:#D9D5CC}"
+   +"#ctBody.bv-cerrado .ct-bar .ct-b:not(.main),#ctBody.bv-cerrado #bvx,#ctBody.bv-cerrado .ct-vars,#ctBody.bv-cerrado .ct-falta{display:none!important}"
+   +"#ctBody.bv-cerrado input,#ctBody.bv-cerrado textarea,#ctBody.bv-cerrado select{pointer-events:none;background:#F6F4EF!important;color:#5F5C56!important}"
+   +"#ctBody.bv-cerrado button,#ctBody.bv-cerrado .ct-ok{display:none!important}#ctBody.bv-cerrado .ct-bar .ct-b.main,#ctBody.bv-cerrado #bvDrv button{display:inline-block!important}";
+    document.head.appendChild(cs);}catch(_){}
+
+  async function pinta(){
+    try{
+      var root=document.getElementById("ctBody");if(!root||typeof CT==="undefined"||!CT.d)return;
+      var d=CT.d,cl=cerrado(d);
+      root.classList.toggle("bv-cerrado",cl);
+      if(cl)root.querySelectorAll("input,textarea,select").forEach(function(x){if(!x.closest("#bvDrv")){x.readOnly=true;if(x.tagName==="SELECT")x.disabled=true;}});
+      var box=document.getElementById("bvDrv");
+      if(!box){box=document.createElement("div");box.id="bvDrv";
+        var bar=root.querySelector(".ct-bar");if(bar)bar.insertAdjacentElement("afterend",box);else root.insertAdjacentElement("afterbegin",box);}
+      var firm=d.linkFirmado?'<a href="'+e(d.linkFirmado)+'" target="_blank" rel="noopener">Ver firmado</a>':'';
+      if(!cl){
+        box.className="bvdrv";
+        if(CONF){box.innerHTML='<div class="row"><i></i><span><b>¿Cerrar el contrato?</b> Se guarda una copia en Drive y ya no se podrá cambiar. Los cambios se harán con anexos.</span><span class="sp"></span>'
+          +'<button class="bt sec" type="button" onclick="bvCtCerrarNo()">Cancelar</button><button class="bt" type="button" onclick="bvCtCerrar()">Sí, está listo</button></div><div class="msg"></div>';return;}
+        box.innerHTML='<div class="row"><i></i><span><b>Borrador</b> · cuando esté revisado, ciérralo para firmar</span><span class="sp"></span>'+firm
+          +'<button class="bt" type="button" onclick="bvCtCerrarPide()">Contrato listo para firmar</button></div>'
+          +(d.reabierto?'<div class="sub">Reabierto para corregir. Al cerrarlo otra vez se sustituye la copia de Drive.</div>':'')+'<div class="msg"></div>';
+        return;
+      }
+      var r=d.__id?await fila(d.__id):null,q=(r&&r.data)||{};
+      var drive='';
+      if(q.estado==="guardado"&&q.link)drive='<a href="'+e(q.link)+'" target="_blank" rel="noopener">Ver PDF en Drive</a>'+(q.carpetaLink?'<a href="'+e(q.carpetaLink)+'" target="_blank" rel="noopener">Abrir carpeta</a>':'');
+      var est=q.estado==="guardado"?'copia en Drive del '+e(fd(q.guardado))
+        :(q.estado==="pendiente"?'la copia llega a Drive en la próxima pasada (hacia las 10, 14 o 19 h)'
+        :(q.estado==="error"?'<span style="color:#A8412F">no se pudo guardar en Drive: '+e(q.error||"")+'</span>'
+        :(d.linkFirmado?'firmado':'')));
+      box.className="bvdrv "+(q.estado==="guardado"||d.linkFirmado?"ok":"cl");
+      box.innerHTML='<div class="row"><i></i><span><b>Contrato cerrado'+(d.cerrado?' el '+e(fd(d.cerrado)):'')+'</b>'+(est?' · '+est:'')+'</span><span class="sp"></span>'+drive+firm
+        +'<button class="bt" type="button" onclick="bvCtAnexo()">+ Anexo de cambios</button></div>'
+        +'<div class="sub">Los cambios se hacen con un anexo firmado; el contrato no se vuelve a firmar.'+(adm()?' <button class="lk" type="button" onclick="bvCtReabrir()">Reabrir para corregir</button>':'')+'</div>';
+    }catch(_){}
+  }
+  window.bvDrvPinta=pinta;
+
+  /* ---------- ANEXOS ACEPTADOS ---------- */
+  function capturaAnx(){
+    var html=null,ow=window.open;
+    window.open=function(){return {document:{write:function(h){html=(html||"")+h;},close:function(){}},focus:function(){},print:function(){},close:function(){}};};
+    try{anexoPDF();}catch(_){html=null;}finally{window.open=ow;}
+    return html;
+  }
+  async function anexoADrive(intento){
+    try{
+      if(typeof ANEXO==="undefined"||!ANEXO||!ANEXO.aprobado)return;
+      if(!ANEXO._id){if((intento||0)<6)setTimeout(function(){anexoADrive((intento||0)+1);},2500);return;}
+      var r=await fila(ANEXO._id);if(r&&r.data&&(r.data.estado==="guardado"||r.data.estado==="pendiente"))return;
+      var html=capturaAnx();if(!html)return;
+      await encola(ANEXO._id,{doc:"anexo",anexoId:ANEXO._id,obraCode:ANEXO.obra||"",num:ANEXO.num||"",titulo:ANEXO.titulo||ANEXO.title||"",nombre:ANEXO.cliente||"",tipo:"cliente"},html);
+      try{toastQuiet("Anexo aceptado: se guardará en Drive (carpeta ANEXOS)");}catch(_){}
+    }catch(_){}
+  }
+
+  /* ---------- enganches ---------- */
+  function engancha(){
+    var ok=0;
+    var oS=window.ctSave;
+    if(typeof oS==="function"&&!oS.__drv){guardaOrig=oS;
+      var nS=async function(ind){
+        /* contrato cerrado: no se guardan cambios, salvo los del propio cierre */
+        if(ind!=="forzar_no"&&CT&&CT.d&&cerrado(CT.d))return;
+        return oS.apply(this,[ind==="forzar_no"?true:ind]);};
+      nS.__drv=1;window.ctSave=nS;try{ctSave=nS;}catch(_){}ok++;}else if(oS&&oS.__drv)ok++;
+    var oR=window.ctRender;
+    if(typeof oR==="function"&&!oR.__drv){var nR=function(){var r=oR.apply(this,arguments);try{pinta();}catch(_){}return r;};
+      nR.__drv=1;nR.__bvx=oR.__bvx;window.ctRender=nR;try{ctRender=nR;}catch(_){}ok++;}else if(oR&&oR.__drv)ok++;
+    var oA=window.anEstadoSet;
+    if(typeof oA==="function"&&!oA.__drv){var nA=function(v){
+        if(v==="Aceptado"||v==="Finalizado")setTimeout(function(){anexoADrive(0);},3000);return oA.apply(this,arguments);};
+      nA.__drv=1;window.anEstadoSet=nA;try{anEstadoSet=nA;}catch(_){}ok++;}else if(oA&&oA.__drv)ok++;
+    return ok===3;
+  }
+  if(!engancha()){var n=0,iv=setInterval(function(){if(engancha()||++n>40)clearInterval(iv);},250);}
+})();
+
+window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio · señal del contrato · apartados de contrato · contrato cerrado y anexos a Drive";
