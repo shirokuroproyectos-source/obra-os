@@ -220,3 +220,63 @@
   }catch(_){}
   try{var h=document.getElementById("home");if(h&&h.style.display!=="none")arranca();}catch(_){}
 })();
+
+/* ===== Proveedores · facturas de cada partida (varias empresas por partida) =====
+   Cada gasto con data.partida = código de la partida aparece debajo de ella:
+   empresa, nº de factura, importe sin IVA, si está pagada y el enlace al PDF.
+   Así una partida puede tener varios proveedores (obra + Amazon + …). */
+(function(){
+  if(window.__bvPartFac)return;window.__bvPartFac=1;
+  function e(s){return (""+(s==null?"":s)).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function eur(n){try{return fmtEur(n);}catch(_){return (Math.round(n*100)/100).toFixed(2).replace(".",",")+" €";}}
+  function fdate(d){try{return fmtDate(d);}catch(_){return d||"";}}
+  function base(d){var b=(d.base===null||d.base===undefined||d.base==="")?(Number(d.amount)||0):(Number(d.base)||0);return Math.round(b*100)/100;}
+  function pagada(d){var s=((d.estado||"")+"").toLowerCase();if(s.indexOf("pendiente")>=0||d.pagado===false)return false;return true;}
+  try{var cs=document.createElement("style");cs.id="bvPF";cs.textContent=
+    ".bv-pf{margin:6px 11px 14px;border:1px solid #EFEDE7;border-radius:10px;background:#fff;overflow:hidden}"
+   +".bv-pf-h{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8A857B;background:#FAFAF8;border-bottom:1px solid #F2F0EA}"
+   +".bv-pf-r{display:grid;grid-template-columns:minmax(0,1fr) 110px 120px 130px 96px;column-gap:24px;align-items:center;padding:13px 16px;border-bottom:1px solid #F5F4F0;font-size:12.5px}"
+   +".bv-pf-r:last-of-type{border-bottom:0}"
+   +".bv-pf-n b{display:block;font-weight:600;color:#1A1A1A}.bv-pf-n span{display:block;margin-top:3px;font-size:11.5px;color:#8A857B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+   +".bv-pf-g{color:#8A857B;font-size:11.5px}.bv-pf-r .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}"
+   +".bv-pf-r .r small{display:block;font-size:10px;color:#A39D92;margin-top:2px}"
+   +".bv-pf-e{white-space:nowrap;font-size:11.5px}.bv-pf-e small{display:block;font-size:10.5px;color:#A39D92;margin-top:2px}"
+   +".bv-pf-ok{color:#2F7A4F}.bv-pf-pd{color:#A8412F}"
+   +".bv-pf-r a{justify-self:end;color:#1A1A1A;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}"
+   +".bv-pf-t{display:flex;justify-content:flex-end;gap:48px;padding:14px 16px;border-top:1px solid #EFEDE7;background:#FAFAF8}"
+   +".bv-pf-t div{text-align:right;font-variant-numeric:tabular-nums}"
+   +".bv-pf-t div span{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8A857B;margin-bottom:4px}"
+   +".bv-pf-t div b{font-size:14px;font-weight:600;color:#1A1A1A}.bv-pf-t div.ok b{color:#2F7A4F}.bv-pf-t div.pd b{color:#A8412F}";
+    document.head.appendChild(cs);}catch(_){}
+  function bloque(code){
+    var L=((typeof STATE!=="undefined"&&STATE.gastos)||[]).filter(function(x){return (((x.data||{}).partida||"")+"")===(""+code);});
+    if(!L.length)return "";
+    var tot=0,pg=0,emp={},rows="";
+    L.forEach(function(x){var d=x.data||{};var b=base(d);tot+=b;var ok=pagada(d);if(ok)pg+=b;emp[(d.supplier||"?").toLowerCase()]=1;
+      rows+='<div class="bv-pf-r">'
+        +'<div class="bv-pf-n"><b>'+e(d.supplier||"Proveedor")+'</b><span>'+e(d.concept||"")+'</span></div>'
+        +'<span class="bv-pf-g">'+e(d.invoice||"s/n")+'</span>'
+        +'<span class="r">'+eur(b)+'<small>sin IVA</small></span>'
+        +'<span class="bv-pf-e '+(ok?'bv-pf-ok':'bv-pf-pd')+'">'+(ok?'Pagada':'Pendiente')+(ok&&d.date?('<small>'+e(fdate(d.date))+'</small>'):'')+'</span>'
+        +(d.link?('<a href="'+e(d.link)+'" target="_blank" rel="noopener">Ver factura</a>'):'<span class="bv-pf-g" style="justify-self:end">Sin PDF</span>')+'</div>';});
+    var n=Object.keys(emp).length,falta=tot-pg;
+    return '<div class="bv-pf"><div class="bv-pf-h"><span>Facturas de esta partida</span><span>'+(n>1?(n+' proveedores'):'1 proveedor')+'</span></div>'
+      +rows
+      +'<div class="bv-pf-t"><div><span>Total proveedores</span><b>'+eur(tot)+'</b></div>'
+      +'<div class="ok"><span>Pagado</span><b>'+eur(pg)+'</b></div>'
+      +(falta>0.005?('<div class="pd"><span>Falta por pagar</span><b>'+eur(falta)+'</b></div>'):'')
+      +'</div></div>';
+  }
+  function engancha(){
+    var orig=window.ofiDetalle;if(typeof orig!=="function"||orig.__bv)return false;
+    var nuevo=function(o){var html=orig.apply(this,arguments);
+      try{var t=document.createElement("div");t.innerHTML=html;
+        t.querySelectorAll(".opt-w").forEach(function(w){var b=w.querySelector(".opt-d b.mono");if(!b)return;
+          var x=bloque(b.textContent.trim());if(!x)return;w.insertAdjacentHTML("beforeend",x);});
+        return t.innerHTML;}catch(_){return html;}};
+    nuevo.__bv=1;window.ofiDetalle=nuevo;try{ofiDetalle=nuevo;}catch(_){}
+    return true;
+  }
+  if(!engancha()){var n=0,iv=setInterval(function(){if(engancha()||++n>40)clearInterval(iv);},250);}
+})();
+window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida";
