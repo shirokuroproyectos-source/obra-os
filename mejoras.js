@@ -295,4 +295,17 @@
     f.appendChild(d);}
   pon();setInterval(pon,1500);
 })();
-window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio";
+
+/* ===== Contratos siempre cargados: así la comprobación de cuentas encuentra la señal del contrato ===== */
+(function(){
+  if(window.__bvCt)return;window.__bvCt=1;
+  var ult=0;
+  async function carga(){
+    try{if(typeof getUser!=="function"||!getUser()||typeof sb==="undefined"||!sb)return;}catch(_){return;}
+    if(typeof loadContratos!=="function")return;
+    if(Date.now()-ult<60000&&typeof CONTRATOS!=="undefined"&&CONTRATOS.length)return;
+    ult=Date.now();try{await loadContratos();}catch(_){}
+  }
+  carga();setInterval(carga,5000);
+})();
+window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio · señal del contrato";
