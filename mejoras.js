@@ -279,4 +279,20 @@
   }
   if(!engancha()){var n=0,iv=setInterval(function(){if(engancha()||++n>40)clearInterval(iv);},250);}
 })();
-window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida";
+
+/* ===== Pie del inicio: razón social y CIF siempre a mano (toca para copiar) ===== */
+(function(){
+  if(window.__bvFis)return;window.__bvFis=1;
+  try{var cs=document.createElement("style");cs.textContent=
+    ".bv-fis{margin-top:8px;font-size:11px;letter-spacing:.14em;color:#8a867d;text-transform:uppercase}"
+   +".bv-fis button{background:none;border:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px}"
+   +".bv-fis button:hover{background:#ebe8e1;color:#1c1b19}.bv-fis .ok{color:#2F7A4F}";document.head.appendChild(cs);}catch(_){}
+  function copia(b,t){try{navigator.clipboard.writeText(t);}catch(_){}var o=b.textContent;b.textContent="Copiado ✓";b.classList.add("ok");setTimeout(function(){b.textContent=o;b.classList.remove("ok");},1400);}
+  window.bvCopia=copia;
+  function pon(){var f=document.querySelector("#home .home-foot");if(!f||f.querySelector(".bv-fis"))return;
+    var d=document.createElement("div");d.className="bv-fis";
+    d.innerHTML='<button onclick="bvCopia(this,\'RL CLINIC SL\')">RL CLINIC SL</button> · <button onclick="bvCopia(this,\'B16714776\')">CIF B16714776</button>';
+    f.appendChild(d);}
+  pon();setInterval(pon,1500);
+})();
+window.OBRAOS_MEJORAS="27/12/2026 · inicio nuevo · calendario limpio · facturas por partida · CIF en el inicio";
